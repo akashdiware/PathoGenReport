@@ -20,9 +20,10 @@ export default function ReportPreviewExample() {
 
   const testResults = [
     { parameter: "Hemoglobin", result: "14.5", unit: "g/dL", referenceRange: "13.0 - 17.0" },
-    { parameter: "RBC Count", result: "5.2", unit: "mill/cumm", referenceRange: "4.5 - 5.5" },
-    { parameter: "WBC Count", result: "7800", unit: "/cumm", referenceRange: "4000 - 11000" },
-    { parameter: "Platelet Count", result: "250000", unit: "/cumm", referenceRange: "150000 - 450000" },
+    { parameter: "RBC Count", result: "5.8", unit: "mill/cumm", referenceRange: "4.5 - 5.5" },
+    { parameter: "WBC Count", result: "12500", unit: "/cumm", referenceRange: "4000 - 11000" },
+    { parameter: "Platelet Count", result: "135000", unit: "/cumm", referenceRange: "150000 - 450000" },
+    { parameter: "ESR", result: "8", unit: "mm/hr", referenceRange: "< 15" },
   ];
 
   return (
