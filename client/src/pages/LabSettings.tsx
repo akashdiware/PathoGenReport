@@ -1,31 +1,39 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { clientStorage } from "@/lib/clientStorage";
 
 export default function LabSettings() {
   const { toast } = useToast();
   const [settings, setSettings] = useState({
-    labName: "City Diagnostic Center",
-    address: "123 Medical Plaza, Mumbai, Maharashtra - 400001",
-    phone: "+91 22 1234 5678",
-    email: "info@citydiagnostic.com",
-    registrationNumber: "MH/LAB/2020/1234",
+    labName: "",
+    address: "",
+    phone: "",
+    email: "",
+    registrationNumber: "",
   });
+
+  useEffect(() => {
+    const saved = clientStorage.getLabSettings();
+    if (saved) {
+      setSettings(saved);
+    }
+  }, []);
 
   const handleChange = (field: string, value: string) => {
     setSettings((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = () => {
+    clientStorage.saveLabSettings(settings);
     toast({
       title: "Settings Saved",
       description: "Your laboratory settings have been updated successfully.",
     });
-    console.log("Settings saved:", settings);
   };
 
   return (
@@ -99,7 +107,13 @@ export default function LabSettings() {
             />
           </div>
 
-          <Button onClick={handleSave} data-testid="button-save-settings">Save Settings</Button>
+          <Button 
+            onClick={handleSave} 
+            disabled={!settings.labName || !settings.address || !settings.phone}
+            data-testid="button-save-settings"
+          >
+            Save Settings
+          </Button>
         </CardContent>
       </Card>
     </div>

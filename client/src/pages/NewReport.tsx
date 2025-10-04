@@ -8,6 +8,8 @@ import { ReportTypeCard } from "@/components/ReportTypeCard";
 import { ReportPreview } from "@/components/ReportPreview";
 import { Droplet, Activity, Zap, Beaker, FlaskConical, TestTube } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { clientStorage } from "@/lib/clientStorage";
+import { useLocation } from "wouter";
 
 const reportTypes = [
   {
@@ -20,6 +22,8 @@ const reportTypes = [
       { name: "RBC Count", unit: "mill/cumm", range: "4.5 - 5.5" },
       { name: "WBC Count", unit: "/cumm", range: "4000 - 11000" },
       { name: "Platelet Count", unit: "/cumm", range: "150000 - 450000" },
+      { name: "Hematocrit", unit: "%", range: "38.8 - 50.0" },
+      { name: "MCV", unit: "fL", range: "80 - 100" },
     ],
   },
   {
@@ -32,6 +36,7 @@ const reportTypes = [
       { name: "HDL Cholesterol", unit: "mg/dL", range: "> 40" },
       { name: "LDL Cholesterol", unit: "mg/dL", range: "< 100" },
       { name: "Triglycerides", unit: "mg/dL", range: "< 150" },
+      { name: "VLDL Cholesterol", unit: "mg/dL", range: "< 30" },
     ],
   },
   {
@@ -40,10 +45,12 @@ const reportTypes = [
     description: "Assess liver health and function markers",
     icon: Zap,
     fields: [
-      { name: "SGOT", unit: "U/L", range: "0 - 40" },
-      { name: "SGPT", unit: "U/L", range: "0 - 41" },
+      { name: "SGOT (AST)", unit: "U/L", range: "0 - 40" },
+      { name: "SGPT (ALT)", unit: "U/L", range: "0 - 41" },
       { name: "Bilirubin Total", unit: "mg/dL", range: "0.3 - 1.2" },
+      { name: "Bilirubin Direct", unit: "mg/dL", range: "< 0.3" },
       { name: "Alkaline Phosphatase", unit: "U/L", range: "44 - 147" },
+      { name: "Total Protein", unit: "g/dL", range: "6.0 - 8.3" },
     ],
   },
   {
@@ -56,6 +63,8 @@ const reportTypes = [
       { name: "Blood Urea", unit: "mg/dL", range: "15 - 40" },
       { name: "Uric Acid", unit: "mg/dL", range: "3.5 - 7.2" },
       { name: "Sodium", unit: "mEq/L", range: "136 - 145" },
+      { name: "Potassium", unit: "mEq/L", range: "3.5 - 5.0" },
+      { name: "Chloride", unit: "mEq/L", range: "96 - 106" },
     ],
   },
   {
@@ -65,8 +74,10 @@ const reportTypes = [
     icon: FlaskConical,
     fields: [
       { name: "TSH", unit: "μIU/mL", range: "0.4 - 4.0" },
-      { name: "T3", unit: "ng/dL", range: "80 - 200" },
-      { name: "T4", unit: "μg/dL", range: "5.0 - 12.0" },
+      { name: "T3 Total", unit: "ng/dL", range: "80 - 200" },
+      { name: "T4 Total", unit: "μg/dL", range: "5.0 - 12.0" },
+      { name: "Free T3", unit: "pg/mL", range: "2.3 - 4.2" },
+      { name: "Free T4", unit: "ng/dL", range: "0.8 - 1.8" },
     ],
   },
   {
@@ -78,11 +89,13 @@ const reportTypes = [
       { name: "Fasting Blood Sugar", unit: "mg/dL", range: "70 - 100" },
       { name: "HbA1c", unit: "%", range: "< 5.7" },
       { name: "Postprandial Sugar", unit: "mg/dL", range: "< 140" },
+      { name: "Average Blood Glucose", unit: "mg/dL", range: "70 - 126" },
     ],
   },
 ];
 
 export default function NewReport() {
+  const [, setLocation] = useLocation();
   const [step, setStep] = useState(1);
   const [selectedReportType, setSelectedReportType] = useState<string | null>(null);
   const [patientData, setPatientData] = useState({
@@ -107,19 +120,43 @@ export default function NewReport() {
   };
 
   const handleGenerateReport = () => {
+    if (!selectedReport) return;
+
+    const report = {
+      reportType: selectedReport.title,
+      patientName: patientData.patientName,
+      age: patientData.age,
+      gender: patientData.gender,
+      sampleId: patientData.sampleId,
+      collectionDate: patientData.collectionDate,
+      referringDoctor: patientData.referringDoctor,
+      testResults: selectedReport.fields.map(field => ({
+        parameter: field.name,
+        result: testResults[field.name] || "",
+        unit: field.unit,
+        referenceRange: field.range,
+      })),
+    };
+
+    clientStorage.saveReport(report);
+    
     toast({
       title: "Report Generated",
-      description: "The report has been created successfully.",
+      description: "The report has been saved successfully.",
     });
-    console.log("Report generated:", { patientData, testResults, reportType: selectedReport?.title });
+
+    setTimeout(() => {
+      setLocation('/history');
+    }, 1500);
   };
 
-  const labData = {
-    labName: "City Diagnostic Center",
-    address: "123 Medical Plaza, Mumbai, Maharashtra - 400001",
-    phone: "+91 22 1234 5678",
-    email: "info@citydiagnostic.com",
-    registrationNumber: "MH/LAB/2020/1234",
+  const labSettings = clientStorage.getLabSettings();
+  const labData = labSettings || {
+    labName: "Your Diagnostic Center",
+    address: "Please configure lab settings",
+    phone: "+91 XXXXXXXXXX",
+    email: "",
+    registrationNumber: "",
   };
 
   return (
@@ -210,7 +247,13 @@ export default function NewReport() {
                 />
               </div>
             </div>
-            <Button onClick={() => setStep(2)} data-testid="button-next-step">Next</Button>
+            <Button 
+              onClick={() => setStep(2)} 
+              disabled={!patientData.patientName || !patientData.age || !patientData.gender || !patientData.sampleId || !patientData.collectionDate}
+              data-testid="button-next-step"
+            >
+              Next
+            </Button>
           </CardContent>
         </Card>
       )}
@@ -283,7 +326,7 @@ export default function NewReport() {
             <CardContent>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setStep(3)} data-testid="button-back">Back</Button>
-                <Button onClick={handleGenerateReport} data-testid="button-generate-report">Generate Report</Button>
+                <Button onClick={handleGenerateReport} data-testid="button-generate-report">Save Report</Button>
               </div>
             </CardContent>
           </Card>
