@@ -20,7 +20,13 @@ export default function LabSettings() {
   useEffect(() => {
     const saved = clientStorage.getLabSettings();
     if (saved) {
-      setSettings(saved);
+      setSettings({
+        labName: saved.labName,
+        address: saved.address,
+        phone: saved.phone,
+        email: saved.email || "",
+        registrationNumber: saved.registrationNumber || "",
+      });
     }
   }, []);
 
